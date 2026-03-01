@@ -2,26 +2,46 @@
 
 Deterministic C# structural analyzer for LLM context injection.
 
-Analyzes `.sln` / `.csproj` files using the Roslyn compiler APIs and emits a compact architectural summary — types, members, dependencies — with zero AI involvement.
+Analyzes `.sln` / `.csproj` files using the Roslyn compiler APIs and emits a compact architectural summary — types, members, dependencies — with zero AI involvement. Only your own project's source types are included; third-party and NuGet types appear only as dependency references.
 
 ---
 
 ## Requirements
 
-- .NET 10 SDK
-- MSBuild 17.x (ships with Visual Studio or the .NET SDK)
+- .NET 10 SDK (ensure `dotnet` is on your PATH — MSBuild is resolved from the SDK automatically)
+- No Visual Studio required
 
 ---
 
-## Build & Run
+## Install as a global tool
 
 ```bash
-# Run directly
-dotnet run --project llmstruct -- [options] <path>
-
-# Install as global tool
-dotnet pack
+cd llmstruct
+dotnet pack -o ./nupkg
 dotnet tool install --global --add-source ./nupkg llmstruct
+```
+
+After installation, `llmstruct` is available from any directory.
+
+To update after pulling changes:
+
+```bash
+dotnet pack -o ./nupkg
+dotnet tool update --global --add-source ./nupkg llmstruct
+```
+
+To uninstall:
+
+```bash
+dotnet tool uninstall --global llmstruct
+```
+
+---
+
+## Run without installing
+
+```bash
+dotnet run --project llmstruct -- [options] <path>
 ```
 
 ---
@@ -110,6 +130,8 @@ Fields:
   private readonly IUserRepository _repo;
 ```
 
+Third-party types (BCL, NuGet packages) are referenced by name in `Dependencies` but do not get their own sections.
+
 ---
 
 ## Graph JSON format
@@ -133,9 +155,23 @@ Edge types: `inherits` | `implements` | `uses` | `calls`
 ## Design notes
 
 - **No AI** — purely deterministic Roslyn analysis
-- **SemanticModel** used throughout — no string-based heuristics
-- **Deterministic output** — all collections sorted, no timestamps
-- **Partial classes** — handled correctly (symbols aggregate all partials)
-- **Method invocation edges** — resolved via SemanticModel, type-level only
-- **Focus + depth** — BFS over the edge graph in both directions (deps + dependents)
-- **Performance** — loads via MSBuildWorkspace; handles 2000+ file solutions
+- **Source types only** — types without a declaring syntax reference (i.e., from referenced assemblies) are skipped entirely
+- **SemanticModel throughout** — no string-based heuristics for symbol resolution
+- **Deterministic output** — all collections sorted, no timestamps or environment state
+- **Partial classes** — handled correctly; the compiler merges partials before analysis
+- **Method invocation edges** — resolved via `SemanticModel`, recorded at the type level only
+- **Focus + depth** — BFS over the edge graph in both directions (deps and dependents)
+
+---
+
+## Dependencies
+
+| Package                                   | Version |
+|-------------------------------------------|---------|
+| Microsoft.Build.Locator                   | 1.7.8   |
+| Microsoft.CodeAnalysis.CSharp             | 4.11.0  |
+| Microsoft.CodeAnalysis.CSharp.Workspaces  | 4.11.0  |
+| Microsoft.CodeAnalysis.Workspaces.MSBuild | 4.11.0  |
+| Microsoft.Build                           | 18.x.x  |
+| Microsoft.Build.Framework                 | 18.x.x  |
+| Microsoft.Build.Tasks.Core                | 18.x.x  |
