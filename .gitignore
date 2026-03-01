@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+
+# Packed tool output
+nupkg/
+
+# Rider / VS / VS Code
+.idea/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db
